@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Offline AI Camera</string>
+    <string name="permission_camera_required">Camera permission is required to capture photos and videos. All AI analysis runs 100% locally on your phone.</string>
+    <string name="grant_permissions">Grant Permissions</string>
+    <string name="mode_auto_ai">AI AUTO</string>
+    <string name="mode_manual_pro">PRO</string>
+</resources>

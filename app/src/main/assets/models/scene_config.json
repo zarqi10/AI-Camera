@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "target_device": "Xiaomi Redmi Note 14 4G (MT6789 Helio G99-Ultra)",
+  "inference": {
+    "base_interval_ms": 250,
+    "moderate_thermal_interval_ms": 450,
+    "severe_thermal_interval_ms": 800,
+    "scene_hysteresis_frames": 3,
+    "min_confidence": 0.50,
+    "ev_deadband_steps": 1,
+    "iso_change_deadband_ratio": 0.15
+  },
+  "thresholds": {
+    "low_light_luma": 58.0,
+    "very_dark_luma": 32.0,
+    "bright_luma": 190.0,
+    "highlight_clip_warning_ratio": 0.04,
+    "shadow_clip_warning_ratio": 0.18,
+    "handheld_stable_accel_std": 0.35,
+    "motion_diff_threshold": 16.0
+  },
+  "optional_litert_model": {
+    "asset_filename": "models/scene_classifier_int8.tflite",
+    "labels_filename": "models/scene_labels.txt",
+    "input_size": 224,
+    "num_threads": 2,
+    "fallback_if_missing": "mlkit_bundled_hybrid"
+  }
+}

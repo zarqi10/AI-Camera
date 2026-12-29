@@ -1,0 +1,5 @@
+-keep class com.offlineaicamera.diagnostics.** { *; }
+-keep class com.offlineaicamera.decision.** { *; }
+-keep class com.google.mlkit.** { *; }
+-keep class org.tensorflow.lite.** { *; }
+-dontwarn org.tensorflow.lite.**
