@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.RectF
 import android.media.Image
 import android.os.SystemClock
+import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
@@ -11,8 +12,10 @@ import com.google.mlkit.vision.face.FaceLandmark
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.offlineaicamera.imageanalysis.ImageAnalysisMetrics
-import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * Fully offline hybrid perception engine combining:
@@ -53,8 +56,8 @@ class HybridPerceptionEngine(context: Context) {
         val imgW = if (rotationDegrees == 90 || rotationDegrees == 270) image.height else image.width
         val imgH = if (rotationDegrees == 90 || rotationDegrees == 270) image.width else image.height
 
-        val faces = runCatching {
-            faceDetector.process(inputImage).await().map { face ->
+        val faces: List<DetectedFaceInfo> = runCatching {
+            faceDetector.process(inputImage).awaitResult().map { face ->
                 val b = face.boundingBox
                 val norm = RectF(
                     (b.left.toFloat() / imgW).coerceIn(0f, 1f),
@@ -73,8 +76,10 @@ class HybridPerceptionEngine(context: Context) {
             }
         }.getOrDefault(emptyList())
 
-        val labels = runCatching {
-            imageLabeler.process(inputImage).await().map { LabelScore(it.text, it.confidence) }
+        val labels: List<LabelScore> = runCatching {
+            imageLabeler.process(inputImage).awaitResult().map { label ->
+                LabelScore(label.text, label.confidence)
+            }
         }.getOrDefault(emptyList())
 
         val isLowLight = metrics.meanLuma < 58f
@@ -166,7 +171,6 @@ class HybridPerceptionEngine(context: Context) {
 
         val flowerScore = hasAny(listOf("flower", "petal", "rose", "blossom", "plant", "leaf", "garden", "botanical"))
         if (flowerScore >= 0.52f) {
-            // Very sharp center + cluttered/soft border suggests close-up macro
             return if (metrics.sharpnessScore > 0.55f && metrics.backgroundClutterScore < 0.35f) {
                 SceneType.MACRO to flowerScore
             } else {
@@ -206,6 +210,18 @@ class HybridPerceptionEngine(context: Context) {
         if (outdoorScore >= 0.45f) return SceneType.OUTDOOR to outdoorScore
 
         return SceneType.GENERAL to 0.5f
+    }
+
+    private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
+        addOnSuccessListener { result ->
+            if (cont.isActive) cont.resume(result)
+        }
+        addOnFailureListener { exc ->
+            if (cont.isActive) cont.resumeWithException(exc)
+        }
+        addOnCanceledListener {
+            cont.cancel()
+        }
     }
 
     fun close() {
